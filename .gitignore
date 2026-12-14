@@ -1,0 +1,14 @@
+host/*.exe
+host/*.tmp
+host/config.json
+host/start.cmd
+host/native.json
+test.flac
+test.mp3
+dist/
+node_modules/
+host/*.flac
+host/*.mp3
+host/*.m4a
+host/*.webm
+extension/icon.png

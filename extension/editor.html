@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="UTF-8" />
+  <title>DL Cut</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <img src="logo-48.png" width="32" alt="" /> DL Cut
+    <small id="badge">YOUTUBE AUDIO</small>
+  </header>
+  <main>
+    <h1 id="title"></h1>
+    <div role="status" id="status">
+      Beste verfügbare Audiospur wird geladen …
+    </div>
+    <progress id="load"></progress>
+    <button hidden id="retry">Erneut versuchen</button>
+    <section hidden id="editor">
+      <div class="row">
+        <button id="play" aria-label="Auswahl abspielen oder pausieren">
+          ▶
+        </button>
+        <output id="clock"></output><button id="reset">Alles auswählen</button>
+      </div>
+      <div id="track">
+        <canvas width="1056" height="160"></canvas>
+        <div id="selection"><i id="left"></i><i id="right"></i></div>
+        <div id="cursor"></div>
+      </div>
+      <div class="row times">
+        <label
+          >Start<input id="start" aria-label="Startzeit" spellcheck="false"
+        /></label>
+        <button id="markIn" title="Aktuelle Position als Start setzen">
+          [ Start setzen
+        </button>
+        <button id="markOut" title="Aktuelle Position als Ende setzen">
+          Ende setzen ]
+        </button>
+        <label
+          >Ende<input id="end" aria-label="Endzeit" spellcheck="false"
+        /></label>
+      </div>
+      <div class="row save">
+        <select id="format" aria-label="Dateiformat">
+          <option value="flac">FLAC · verlustfrei</option>
+          <option value="mp3">MP3 · 320 kbit/s</option>
+        </select>
+        <button id="cut">↓ Schnitt speichern</button>
+      </div>
+      <button id="original">↓ Original speichern</button>
+    </section>
+  </main>
+  <script src="editor.js"></script>
+</html>
