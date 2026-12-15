@@ -9,7 +9,12 @@ function Find-Program($name) {
         $path="$env:ProgramFiles\nodejs\node.exe"
         if (Test-Path -LiteralPath $path) { return $path }
     } else {
-        return Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Gyan.FFmpeg_*" -Filter ffmpeg.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+        $link="$env:LOCALAPPDATA\Microsoft\WinGet\Links\ffmpeg.exe"
+        if (Test-Path -LiteralPath $link) { return $link }
+        foreach ($dir in "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*FFmpeg*","$env:ProgramFiles\ffmpeg*","$env:ProgramData\chocolatey\bin","$env:USERPROFILE\scoop\shims") {
+            $hit=Get-ChildItem $dir -Filter ffmpeg.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+            if ($hit) { return $hit }
+        }
     }
 }
 function Require-Program($name,$package) {
@@ -32,8 +37,9 @@ if (!(Test-Path -LiteralPath 'host/yt-dlp.exe')) {
 }
 & .\host\yt-dlp.exe --version
 if ($LASTEXITCODE) {throw 'yt-dlp konnte nicht gestartet werden.'}
-& $ff -version | Select-Object -First 1
-if ($LASTEXITCODE) {throw 'FFmpeg konnte nicht gestartet werden.'}
+$ffv=& $ff -version
+if ($LASTEXITCODE) {throw "FFmpeg konnte nicht gestartet werden: $ff"}
+$ffv | Select-Object -First 1
 if ($CheckOnly) {return}
 & $node .\build-firefox.cjs
 if ($LASTEXITCODE) {throw 'Firefox-Paket konnte nicht erstellt werden.'}
