@@ -9,7 +9,34 @@ const filename =
     .replace(/ +/g, ' ')
     .slice(0, 100)
     .trim() || 'Audio'
-const audio = new Audio()
+const video = params.get('mode') === 'video'
+const media = video ? $('movie') : new Audio()
+$('audioMode').setAttribute('aria-pressed', String(!video))
+$('videoMode').setAttribute('aria-pressed', String(video))
+function switchMode(mode) {
+  if ((mode === 'video') === video) return
+  params.set('mode', mode)
+  if (duration && (a > 0 || b < duration)) {
+    params.set('from', a)
+    params.set('to', b)
+  } else {
+    params.delete('from')
+    params.delete('to')
+  }
+  window.resizeTo(
+    640,
+    mode === 'video' ? Math.min(screen.availHeight, 870) : 590,
+  )
+  location.replace('?' + params)
+}
+$('videoMode').onclick = () => switchMode('video')
+$('audioMode').onclick = () => switchMode('audio')
+if (video) {
+  $('movie').hidden = false
+  $('movie').onclick = () => $('play').click()
+  $('format').replaceChildren(new Option('MP4 · H.264 + AAC', 'mp4'))
+  $('status').textContent = 'Video und Ton werden geladen …'
+}
 let port,
   parts = [],
   duration = 0,
@@ -40,6 +67,7 @@ function parse(s) {
     : NaN
 }
 function error(msg) {
+  $('audioMode').disabled = $('videoMode').disabled = false
   $('load').hidden = true
   $('retry').hidden = false
   $('cut').disabled = true
@@ -63,18 +91,27 @@ if (!/^[\w-]{11}$/.test(id)) {
     if (m.type === 'progress') {
       $('load').max = 100
       $('load').value = Number(m.value)
-      statusText('Audiospur laden · ' + m.value + ' %')
+      statusText(
+        (video ? 'Video / Ton laden · ' : 'Audiospur laden · ') +
+          m.value +
+          ' %',
+      )
     }
+    if (m.type === 'stage') statusText(m.value)
+    if (m.type === 'peaks') drawPeaks(m.peaks)
     if (m.type === 'error') error(m.value)
     if (m.type === 'begin') parts = []
     if (m.type === 'data')
       parts.push(
-        Uint8Array.fromBase64
-          ? Uint8Array.fromBase64(m.value)
-          : Uint8Array.from(atob(m.value), (c) => c.charCodeAt(0)),
+        new Blob([
+          Uint8Array.fromBase64
+            ? Uint8Array.fromBase64(m.value)
+            : Uint8Array.from(atob(m.value), (c) => c.charCodeAt(0)),
+        ]),
       )
     if (m.type === 'done') {
       const mime = {
+        mp4: 'video/mp4',
         m4a: 'audio/mp4',
         webm: 'audio/webm',
         mp3: 'audio/mpeg',
@@ -85,18 +122,21 @@ if (!/^[\w-]{11}$/.test(id)) {
       if (m.kind === 'preview') {
         ext = m.ext
         original = URL.createObjectURL(blob)
-        audio.src = original
-        audio.preload = 'auto'
+        media.src = original
+        media.preload = 'auto'
         $('badge').textContent = 'ORIGINAL · ' + ext.toUpperCase()
         $('original').textContent =
           '↓ Vollständiges Original speichern (.' + ext + ')'
       } else {
-        $('cut').disabled = false
+        $('audioMode').disabled =
+          $('videoMode').disabled =
+          $('cut').disabled =
+            false
         save(URL.createObjectURL(blob), exportName + '.' + m.ext)
       }
     }
   })
-  port.postMessage({ id })
+  port.postMessage({ id, mode: video ? 'video' : 'audio' })
 }
 async function save(url, name) {
   try {
@@ -122,20 +162,28 @@ $('cut').onclick = () => {
     time(a).replaceAll(':', '-') +
     ' bis ' +
     time(b).replaceAll(':', '-')
-  $('cut').disabled = true
+  $('audioMode').disabled = $('videoMode').disabled = $('cut').disabled = true
   statusText('Schnitt wird als ' + format.toUpperCase() + ' exportiert …')
   port.postMessage({ start: a, end: b, format })
 }
-audio.onerror = () => error('Chrome konnte diese Audiospur nicht abspielen.')
-audio.onloadedmetadata = () => {
-  duration = audio.duration
+media.onerror = () => error('Chrome konnte diese Datei nicht abspielen.')
+media.onloadedmetadata = () => {
+  duration = media.duration
   if (!Number.isFinite(duration) || duration < 0.05)
     return error('Ungültige Spieldauer.')
   $('load').hidden = true
   $('editor').hidden = false
   statusText('Ziehe die Griffe oder gib Start und Ende ein.')
-  range(0, duration)
-  if (duration < 1200) waveform().catch(() => {})
+  if (video)
+    $('badge').textContent =
+      media.videoWidth + ' × ' + media.videoHeight + ' · MP4'
+  const from = Number(params.get('from')),
+    to = Math.min(duration, Number(params.get('to')))
+  if (from >= 0 && to - from >= 0.05) {
+    range(from, to)
+    media.currentTime = from
+  } else range(0, duration)
+  if (!video && duration < 1200) waveform().catch(() => {})
 }
 async function waveform() {
   const data = await (await fetch(original)).arrayBuffer()
@@ -143,14 +191,21 @@ async function waveform() {
     data,
   )
   const samples = decoded.getChannelData(0)
-  const ctx = document.querySelector('canvas').getContext('2d')
-  ctx.fillStyle = '#98a6bb'
+  const peaks = []
   const step = samples.length / 264
   for (let i = 0; i < 264; i++) {
     let peak = 0
     for (let j = Math.floor(i * step); j < (i + 1) * step; j += 3)
       peak = Math.max(peak, Math.abs(samples[j] || 0))
-    const h = Math.min(80, 2 + Math.sqrt(peak) * 76)
+    peaks.push(peak)
+  }
+  drawPeaks(peaks)
+}
+function drawPeaks(peaks) {
+  const ctx = document.querySelector('canvas').getContext('2d')
+  ctx.fillStyle = '#98a6bb'
+  for (let i = 0; i < peaks.length; i++) {
+    const h = Math.min(80, 2 + Math.sqrt(peaks[i]) * 76)
     ctx.fillRect(i * 4, 80 - h, 2.7, h * 2)
   }
 }
@@ -165,36 +220,36 @@ function range(x, y) {
   clock()
 }
 function clock() {
-  $('clock').textContent = time(audio.currentTime) + ' / ' + time(duration)
-  $('cursor').style.left = (audio.currentTime / duration) * 100 + '%'
+  $('clock').textContent = time(media.currentTime) + ' / ' + time(duration)
+  $('cursor').style.left = (media.currentTime / duration) * 100 + '%'
 }
 function tick() {
-  if (audio.paused) return
-  if (audio.currentTime >= b) {
-    audio.pause()
-    audio.currentTime = b
+  if (media.paused) return
+  if (media.currentTime >= b) {
+    media.pause()
+    media.currentTime = b
   }
   clock()
-  if (!audio.paused) requestAnimationFrame(tick)
+  if (!media.paused) requestAnimationFrame(tick)
 }
-audio.onplay = () => {
+media.onplay = () => {
   $('play').textContent = 'Ⅱ'
   tick()
 }
-audio.onpause = () => {
+media.onpause = () => {
   $('play').textContent = '▶'
   clock()
 }
-audio.ontimeupdate = clock
+media.ontimeupdate = clock
 $('play').onclick = () => {
-  if (!audio.paused) return audio.pause()
-  if (audio.currentTime < a || audio.currentTime >= b - 0.01)
-    audio.currentTime = a
-  audio.play().catch((e) => statusText(e.message))
+  if (!media.paused) return media.pause()
+  if (media.currentTime < a || media.currentTime >= b - 0.01)
+    media.currentTime = a
+  media.play().catch((e) => statusText(e.message))
 }
 $('reset').onclick = () => range(0, duration)
-$('markIn').onclick = () => range(Math.min(audio.currentTime, b - 0.05), b)
-$('markOut').onclick = () => range(a, Math.max(a + 0.05, audio.currentTime))
+$('markIn').onclick = () => range(Math.min(media.currentTime, b - 0.05), b)
+$('markOut').onclick = () => range(a, Math.max(a + 0.05, media.currentTime))
 for (const key of ['start', 'end']) {
   const input = $(key)
   input.onkeydown = (e) => {
@@ -209,14 +264,14 @@ for (const key of ['start', 'end']) {
       return range(a, b)
     }
     statusText('Auswahl aktualisiert')
-    audio.pause()
-    audio.currentTime = x
+    media.pause()
+    media.currentTime = x
     range(x, y)
   }
 }
 const track = $('track')
 track.onpointerdown = (e) => {
-  audio.pause()
+  media.pause()
   drag = e.target.id || 'seek'
   track.setPointerCapture(e.pointerId)
   move(e)
@@ -231,7 +286,7 @@ function move(e) {
   )
   if (drag === 'left') range(Math.min(v, b - 0.05), b)
   if (drag === 'right') range(a, Math.max(v, a + 0.05))
-  audio.currentTime =
+  media.currentTime =
     drag === 'left' ? a : drag === 'right' ? Math.max(a, b - 2) : v
   clock()
 }

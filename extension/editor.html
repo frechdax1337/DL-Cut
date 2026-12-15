@@ -5,7 +5,10 @@
   <link rel="stylesheet" href="style.css" />
   <header>
     <img src="logo-48.png" width="32" alt="" /> DL Cut
-    <small id="badge">YOUTUBE AUDIO</small>
+    <small id="badge"></small>
+    <nav aria-label="Medientyp">
+      <button id="audioMode">Audio</button><button id="videoMode">Video</button>
+    </nav>
   </header>
   <main>
     <h1 id="title"></h1>
@@ -15,6 +18,7 @@
     <progress id="load"></progress>
     <button hidden id="retry">Erneut versuchen</button>
     <section hidden id="editor">
+      <video hidden playsinline id="movie" aria-label="Videovorschau"></video>
       <div class="row">
         <button id="play" aria-label="Auswahl abspielen oder pausieren">
           ▶

@@ -45,8 +45,38 @@ async function transfer(file, kind) {
   }
   send({ type: 'done', kind, ext })
 }
-async function handle({ id, start, end, format }) {
+async function sendWaveform() {
+  // Reduce the soundtrack to 264 peak levels without decoding the video in Chrome.
+  const chunks = []
+  await run(
+    ffmpeg,
+    [
+      '-v',
+      'error',
+      '-i',
+      source,
+      '-vn',
+      '-ac',
+      '1',
+      '-ar',
+      '1000',
+      '-f',
+      's8',
+      'pipe:1',
+    ],
+    (d) => chunks.push(d),
+  )
+  const pcm = Buffer.concat(chunks),
+    peaks = Array(264).fill(0)
+  for (let i = 0; i < pcm.length; i += 4) {
+    const bin = Math.floor((i * 264) / pcm.length)
+    peaks[bin] = Math.max(peaks[bin], Math.abs(pcm.readInt8(i)) / 128)
+  }
+  send({ type: 'peaks', peaks })
+}
+async function handle({ id, start, end, format, mode }) {
   if (typeof id === 'string' && !source && /^[\w-]{11}$/.test(id)) {
+    const video = mode === 'video'
     await run(
       path.join(__dirname, 'yt-dlp.exe'),
       [
@@ -64,9 +94,11 @@ async function handle({ id, start, end, format }) {
         '--match-filter',
         '!is_live',
         '-f',
-        'bestaudio[ext~="^(webm|m4a)$"]',
+        video
+          ? 'bv[ext=mp4][vcodec^=avc1]+ba[ext=m4a][acodec^=mp4a]/b[ext=mp4][vcodec^=avc1][acodec^=mp4a]'
+          : 'bestaudio[ext~="^(webm|m4a)$"]',
         '-o',
-        'audio.%(ext)s',
+        video ? 'video.%(ext)s' : 'audio.%(ext)s',
         'https://www.youtube.com/watch?v=' + id,
       ],
       (d) => {
@@ -74,12 +106,22 @@ async function handle({ id, start, end, format }) {
         if (pct) send({ type: 'progress', value: pct[1] })
       },
     )
-    const file = fs.readdirSync(dir).find((x) => /^audio\.(webm|m4a)$/.test(x))
+    const file = video
+      ? fs.existsSync(path.join(dir, 'video.mp4'))
+        ? 'video.mp4'
+        : null
+      : fs.readdirSync(dir).find((x) => /^audio\.(webm|m4a)$/.test(x))
     if (!file)
       throw Error(
-        'Keine Audiospur gefunden. Livestreams werden nicht unterstützt.',
+        video
+          ? 'Kein kompatibles MP4 mit Ton verfügbar.'
+          : 'Keine Audiospur gefunden. Livestreams werden nicht unterstützt.',
       )
     source = path.join(dir, file)
+    if (video) {
+      send({ type: 'stage', value: 'Video für die Vorschau vorbereiten …' })
+      await sendWaveform().catch(() => {})
+    }
     await transfer(source, 'preview')
   } else if (
     source &&
@@ -88,28 +130,79 @@ async function handle({ id, start, end, format }) {
     start >= 0 &&
     end > start &&
     end <= 86400 &&
-    ['flac', 'mp3'].includes(format)
+    (source.endsWith('.mp4')
+      ? format === 'mp4'
+      : ['flac', 'mp3'].includes(format))
   ) {
     const out = path.join(dir, 'clip.' + format)
-    await run(ffmpeg, [
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-y',
-      '-ss',
-      String(start),
-      '-i',
-      source,
-      '-t',
-      String(end - start),
-      '-map',
-      '0:a:0',
-      '-vn',
-      ...(format === 'flac'
-        ? ['-c:a', 'flac', '-sample_fmt', 's32', '-compression_level', '3']
-        : ['-c:a', 'libmp3lame', '-b:a', '320k']),
-      out,
-    ])
+    await run(
+      ffmpeg,
+      [
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-y',
+        '-ss',
+        String(start),
+        '-i',
+        source,
+        '-t',
+        String(end - start),
+        ...(format === 'mp4'
+          ? [
+              '-map',
+              '0:v:0',
+              '-map',
+              '0:a:0',
+              '-c:v',
+              'libx264',
+              '-preset',
+              'veryfast',
+              '-crf',
+              '18',
+              '-pix_fmt',
+              'yuv420p',
+              '-c:a',
+              'aac',
+              '-b:a',
+              '256k',
+              '-movflags',
+              '+faststart',
+              '-progress',
+              'pipe:1',
+            ]
+          : [
+              '-map',
+              '0:a:0',
+              '-vn',
+              ...(format === 'flac'
+                ? [
+                    '-c:a',
+                    'flac',
+                    '-sample_fmt',
+                    's32',
+                    '-compression_level',
+                    '3',
+                  ]
+                : ['-c:a', 'libmp3lame', '-b:a', '320k']),
+            ]),
+        out,
+      ],
+      (d) => {
+        const match = String(d).match(/out_time_us=(\d+)/)
+        if (match)
+          send({
+            type: 'stage',
+            value:
+              'MP4 exportieren · ' +
+              Math.min(
+                99,
+                Math.round(Number(match[1]) / 10000 / (end - start)),
+              ) +
+              ' %',
+          })
+      },
+    )
     await transfer(out, 'export')
     fs.unlinkSync(out)
   } else throw Error('Ungültiger Auftrag oder Zeitbereich über 24 Stunden.')
