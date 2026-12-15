@@ -1,83 +1,85 @@
-<p align="center">
-  <img src="docs/logo.png" width="104" alt="DL Cut Logo">
-</p>
+<p align="center"><img src="docs/logo.png" width="92" alt="DL Cut"></p>
 <h1 align="center">DL Cut</h1>
-<p align="center">YouTube-Videos und Audio direkt in Chrome abspielen, schneiden und speichern.</p>
+<p align="center">YouTube-Videos und Audio lokal schneiden · Chrome und Firefox · Windows x64</p>
 <p align="center">
-  <a href="https://github.com/frechdax1337/DL-Cut/releases/latest/download/DL-Cut-Windows-x64.zip"><strong>Download für Windows x64</strong></a> ·
+  <a href="https://github.com/frechdax1337/DL-Cut/releases/latest/download/DL-Cut-Windows-x64.zip"><strong>Windows-Paket herunterladen</strong></a> ·
   <a href="https://github.com/frechdax1337/DL-Cut/releases">Releases</a> ·
   <a href="https://github.com/frechdax1337/DL-Cut/issues">Fehler melden</a>
 </p>
 
-**Neu in [1.1.0](https://github.com/frechdax1337/DL-Cut/releases/tag/v1.1.0)** · Wechsle zwischen Audio und Video, ohne den markierten Zeitbereich zu verlieren. Speichere den Ausschnitt als MP4 mit Ton oder lade das gesamte Video ohne erneute Kodierung.
+Öffne ein YouTube-Video und drücke **Alt + Umschalt + X**. Im Editor kannst du eine Stelle vorhören, in Schleife abspielen und mit Bild oder nur als Ton speichern. Für den vollständigen Download wählst du **Vollständiges Original speichern**.
 
-<p align="center"><img src="docs/video.png" width="510" alt="MP4-Vorschau mit 1920 × 1080 Pixeln und einem markierten Ausschnitt von 2,5 Sekunden"></p>
+**Neu in 1.2.0** · Firefox-Unterstützung als temporäres Add-on, eine skalierbare Zeitleiste mit Zeitmarken, Tastenkürzel und Wellenformen auch für lange Audiospuren. Der Editor meldet, wenn der Browser den Download abgeschlossen hat.
+
+<p align="center"><img src="docs/video.png" width="570" alt="MP4-Vorschau mit Wellenform und Zeitleiste"></p>
 
 Filmbild aus [Big Buck Bunny](https://peach.blender.org/about/) · (c) copyright 2008, Blender Foundation / www.bigbuckbunny.org · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
 ## Installation
 
-Du brauchst aktuelles Google Chrome auf Windows 10 oder 11 (x64) und eine Internetverbindung. Die Erweiterung wird lokal geladen.
+1. [Windows-Paket herunterladen](https://github.com/frechdax1337/DL-Cut/releases/download/v1.2.0/DL-Cut-Windows-x64.zip) und vollständig in einen dauerhaften Ordner mit Schreibzugriff entpacken. Es enthält beide Browser-Versionen und den lokalen Helfer.
+2. **Install.cmd** starten. Das Setup registriert den Helfer für dein Windows-Konto und lädt yt-dlp mit SHA-256-Prüfung von GitHub. Fehlen Node.js oder FFmpeg, bietet es die Installation über WinGet an.
+3. Die Erweiterung im gewünschten Browser laden. Für beide Browser reicht ein Durchlauf von Install.cmd.
 
-1. [ZIP für Version 1.1.0 herunterladen](https://github.com/frechdax1337/DL-Cut/releases/download/v1.1.0/DL-Cut-Windows-x64.zip) und **alle Dateien** in einen dauerhaften Ordner mit Schreibzugriff entpacken.
-2. **Install.cmd** per Doppelklick starten. Fehlen Node.js oder FFmpeg, bietet das Setup die Installation über WinGet an. Es lädt yt-dlp von GitHub, prüft die SHA-256-Summe und registriert den lokalen Helfer für dein Windows-Konto.
-3. In Chrome `chrome://extensions` aufrufen und rechts oben den **Entwicklermodus** einschalten.
-4. **Entpackte Erweiterung laden** wählen und den Unterordner **extension** öffnen. Über das Puzzleteil in der Symbolleiste kannst du DL Cut anpinnen.
+| Browser | So lädst du die Erweiterung |
+| --- | --- |
+| Google Chrome | Unter `chrome://extensions` den **Entwicklermodus** aktivieren. **Entpackte Erweiterung laden** wählen und den Ordner **extension** öffnen. |
+| Firefox ab 142 für Windows | Unter `about:debugging#/runtime/this-firefox` auf **Temporäres Add-on laden** klicken und **firefox/manifest.json** auswählen. |
 
-Ohne WinGet installierst du [Node.js ab Version 22](https://nodejs.org/) und [FFmpeg](https://ffmpeg.org/download.html) selbst. Beide Programme müssen im PATH verfügbar sein. Starte danach Install.cmd erneut.
+**Firefox** · Das Add-on ist unsigniert. Nach jedem Neustart von Firefox musst du es [erneut temporär laden](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Das Windows-Setup bleibt erhalten. Das [separate Firefox-ZIP](https://github.com/frechdax1337/DL-Cut/releases/download/v1.2.0/DL-Cut-Firefox-temporary.zip) kannst du im selben Dialog direkt auswählen, wenn der Helfer für 1.2.0 bereits installiert ist.
 
-## Update von 1.0
+**Voraussetzungen** · Windows 10 oder 11 (x64), aktueller Browser und Internetzugang. Ohne WinGet installierst du [Node.js ab Version 22](https://nodejs.org/) und [FFmpeg](https://ffmpeg.org/download.html) selbst. Beide Programme müssen im PATH verfügbar sein. Starte danach Install.cmd erneut.
 
-Schließe alle DL-Cut-Fenster. Entpacke die neue Version in den bisherigen Installationsordner und ersetze die alten Programmdateien. Starte **Install.cmd** und klicke unter `chrome://extensions` bei DL Cut auf **Neu laden**. Oben rechts im Editor sollten jetzt **Audio** und **Video** stehen. **Update.cmd** aktualisiert nur yt-dlp.
+**Update von 1.0 oder 1.1** · Schließe alle Editorfenster. Entpacke das neue Windows-Paket über die bisherige Installation, ersetze die Programmdateien und starte Install.cmd erneut. Lade DL Cut in Chrome neu oder folge den Firefox-Schritten oben. **Update.cmd** aktualisiert nur yt-dlp.
 
 ## Vom Video zum Clip
 
-Öffne ein öffentliches YouTube-Video, pausiere die Wiedergabe und klicke auf DL Cut. Der Editor lädt die Quelle vor der Vorschau vollständig. Bei langen Videos kann das einige Zeit dauern.
+Pausiere das Video auf YouTube und klicke auf das DL-Cut-Symbol. Die Quelle wird vor der Vorschau vollständig geladen. Beim Wechsel zwischen **Audio** und **Video** lädt der Editor die neue Quelle und übernimmt den markierten Zeitbereich.
 
-- **Audio** lädt die beste von yt-dlp gewählte WebM- oder M4A-Audiospur.
-- **Video** lädt Bild und Ton und zeigt die Auflösung über der Vorschau. Beim Moduswechsel lädt der Editor die neue Quelle und übernimmt die Auswahl.
+1. Ziehe die grünen Griffe oder gib Start und Ende ein. `01:23.500` und `83,5` stehen für dieselbe Position.
+2. Klicke in die Zeitleiste oder steuere die Vorschau per Tastatur. Mit dem Schleifensymbol wiederholst du die Auswahl.
+3. Wähle das Format und klicke auf **Speichern**. Die Zeit auf der Taste zeigt die Länge des Ausschnitts. Lass das Fenster bis zur Bestätigung offen.
 
-### Schnitt und Export
-
-- **Auswählen** · Ziehe die grünen Griffe oder gib Start und Ende ein. Für dieselbe Position funktionieren etwa `01:23.500` und `83,5`. Stunden sind ebenfalls möglich.
-- **Vorhören** · Klicke in die Zeitleiste und drücke ▶. Mit **Start setzen** oder **Ende setzen** übernimmst du die aktuelle Position.
-- **Speichern** · Wähle das Format und klicke auf den grünen Button. Er zeigt die Dauer des Ausschnitts. Lass das Fenster bis zum Abschluss des Downloads offen.
-
-| Ausgabe | Wann sie passt |
+| Taste | Funktion |
 | --- | --- |
-| MP4 · Video | Die beste verfügbare H.264-Spur mit AAC-Ton. Das vollständige MP4 wird ohne erneute Kodierung gespeichert. Beim Schnitt kodiert FFmpeg Bild und Ton neu. Höhere Auflösungen, die nur in VP9 oder AV1 vorliegen, bleiben außen vor. |
-| Original · WebM oder M4A | Für die komplette Audiospur ohne erneute Kodierung. Die Auswahl wird ignoriert. |
-| FLAC | Für Schnitte zur Weiterbearbeitung. Die Datei kann deutlich größer werden. Bereits verlorene Klangdetails kommen nicht zurück. |
-| MP3 · 320 kbit/s | Für breite Gerätekompatibilität. MP3 kodiert erneut verlustbehaftet und kann Mehrkanalton auf Stereo reduzieren. |
+| Leertaste | Abspielen oder pausieren |
+| I / O | Abspielposition als Start oder Ende setzen |
+| L | Schleife ein- oder ausschalten |
+| ← / → | Eine Sekunde zurück oder vor |
+| Umschalt + ← / → | Eine Zehntelsekunde zurück oder vor |
 
-<details>
-<summary>Screenshots des Audiomodus anzeigen</summary>
+<p align="center"><img src="docs/selection.png" width="630" alt="Audiomodus mit markiertem Abschnitt und MP3-Ausgabe"></p>
 
-![Markierter Ausschnitt für den MP3-Export](docs/selection.png)
+<details><summary>Gesamte Audiospur anzeigen</summary>
 
-![Vollständige Wellenform und Originaldownload](docs/editor.png)
+![Audio mit vollständiger Wellenform](docs/editor.png)
 
-Beide Screenshots zeigen die Audiospur von [Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) der Blender Foundation.
 </details>
 
-## Grenzen und Datenschutz
+## Qualität und Grenzen
 
-- Anmeldepflichtige Videos und Livestreams werden nicht unterstützt. Nutze DL Cut nur für Inhalte, die du herunterladen und bearbeiten darfst.
-- Im Videomodus berechnet FFmpeg die Wellenform. Im Audiomodus zeigt der Editor die Wellenform für Aufnahmen unter 20 Minuten an. Bei längeren Aufnahmen bleiben die Zeitleiste und die Zeitfelder verfügbar. Lange Dateien benötigen viel Arbeitsspeicher und freien Speicherplatz. Die kleinste Auswahl beträgt 50 Millisekunden. Das Schnittende darf höchstens bei 24 Stunden liegen.
-- **activeTab** liest beim Klick die URL und den Titel. **nativeMessaging** verbindet Chrome mit dem lokalen Node.js-Prozess. **downloads** speichert Dateien über Chrome.
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) ruft das Video mit seiner ID bei YouTube ab. DL Cut übergibt keine Browser-Cookies. FFmpeg verarbeitet die Datei lokal. Beim regulären Schließen entfernt der Helfer seinen temporären Ordner. DL Cut betreibt keinen eigenen Server und erhebt keine Telemetrie.
-
-## Wartung
-
-| Problem | Lösung |
+| Ausgabe | Qualität |
 | --- | --- |
-| Download schlägt fehl | Editor schließen und **Update.cmd** ausführen. Das aktualisiert yt-dlp. Auch die Verfügbarkeit des Videos prüfen. |
-| Helfer nicht verbunden | **Install.cmd** erneut starten, besonders nach dem Verschieben des Ordners. In Chrome die Erweiterung neu laden. |
-| Neue DL-Cut-Version | Neues ZIP entpacken, **Install.cmd** ausführen und in Chrome den neuen Erweiterungsordner laden. |
-| Deinstallation | Erweiterung in Chrome entfernen, **Uninstall.cmd** im Installationsordner starten und den Ordner löschen. Node.js und FFmpeg bleiben installiert. |
+| MP4 | Beste verfügbare H.264-Spur mit AAC-Ton. Das vollständige MP4 bleibt ohne erneute Kodierung. Für Ausschnitte kodiert FFmpeg Bild und Ton neu. Höhere Auflösungen, die nur als VP9 oder AV1 vorliegen, sind nicht verfügbar. |
+| Originalaudio | Vollständige von yt-dlp gewählte WebM- oder M4A-Audiospur ohne erneute Kodierung. |
+| FLAC | Schnitt ohne weiteren verlustbehafteten Kodierschritt. Verlorene Details der Quelle bleiben verloren. |
+| MP3 | 320 kbit/s, verlustbehaftet. Mehrkanalton kann auf Stereo reduziert werden. |
+
+- Nur öffentliche, abrufbare Videos. Livestreams und Videos mit Anmeldepflicht werden nicht unterstützt. Nutze das Programm nur für Inhalte, die du herunterladen und bearbeiten darfst.
+- Große Dateien benötigen viel Arbeitsspeicher und freien Speicherplatz. Die kleinste Auswahl beträgt 50 Millisekunden. Das Schnittende darf höchstens bei 24 Stunden liegen. Videogrenzen hängen von der Bildrate ab.
+
+## Datenschutz
+
+**activeTab** liest beim Aufruf URL und Titel des aktiven Tabs. **nativeMessaging** verbindet den Editor mit dem lokalen Node.js-Helfer. **downloads** speichert Dateien und prüft ihren Downloadstatus. DL Cut übergibt die Video-ID an [yt-dlp](https://github.com/yt-dlp/yt-dlp), um die Quelle bei YouTube abzurufen. Es übergibt keine Browser-Cookies. FFmpeg verarbeitet die Datei lokal. Beim regulären Schließen entfernt der Helfer seinen temporären Ordner. DL Cut betreibt keinen eigenen Server und erhebt keine Telemetrie.
+
+## Hilfe und Deinstallation
+
+- **Downloadfehler** · Verfügbarkeit auf YouTube prüfen, Editor schließen und Update.cmd starten.
+- **Helfer nicht verbunden** · Install.cmd erneut starten, insbesondere nach dem Verschieben des Ordners. Anschließend die Erweiterung neu laden.
+- **Deinstallation** · Erweiterung in beiden Browsern entfernen, Uninstall.cmd im Installationsordner starten und den Ordner löschen. Node.js und FFmpeg bleiben installiert.
 
 ## Entwicklung
 
-Kein Build-Schritt erforderlich. Die Erweiterung verwendet Manifest V3. Der öffentliche Schlüssel in `manifest.json` hält die Erweiterungs-ID für die lokale Registrierung stabil. Der Helfer akzeptiert genau diese Chrome-ID.
+Der Ordner `extension` enthält den gemeinsamen Editor und das Chrome-Manifest. `node build-firefox.cjs` erzeugt daraus den Ordner `firefox` mit eigener Gecko-ID und Hintergrundskript. Das Setup führt diesen Schritt automatisch aus. Beide Browser verwenden separate Native-Messaging-Manifeste mit jeweils einer zugelassenen Erweiterungs-ID.
 
-Nach dem Setup prüft `node smoke.cjs` mit dem öffentlichen Testvideo den Abruf und beide Schnittformate. Mit `node smoke.cjs --video` prüfst du den MP4-Abruf und Videoschnitt. Die Tests benötigen Netzwerkzugriff. Generierte Konfigurationen und ausführbare Drittprogramme sind vom Repository ausgeschlossen.
+Nach der Einrichtung testen `node smoke.cjs` und `node smoke.cjs --video` den Abruf und die Schnittformate mit dem öffentlichen Testvideo Big Buck Bunny. Die Tests erfordern Netzwerkzugriff. `powershell -NoProfile -File package.ps1` baut aus dem letzten Commit das Windows-Paket, das Firefox-ZIP und SHA256SUMS.txt. Generierte lokale Einstellungen und ausführbare Drittprogramme sind ausgeschlossen.

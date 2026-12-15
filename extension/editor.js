@@ -1,3 +1,4 @@
+const api = globalThis.browser ?? chrome
 const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search),
   id = params.get('id')
@@ -13,7 +14,7 @@ const video = params.get('mode') === 'video'
 const media = video ? $('movie') : new Audio()
 $('audioMode').setAttribute('aria-pressed', String(!video))
 $('videoMode').setAttribute('aria-pressed', String(video))
-function switchMode(mode) {
+async function switchMode(mode) {
   if ((mode === 'video') === video) return
   params.set('mode', mode)
   if (duration && (a > 0 || b < duration)) {
@@ -23,10 +24,15 @@ function switchMode(mode) {
     params.delete('from')
     params.delete('to')
   }
-  window.resizeTo(
-    640,
-    mode === 'video' ? Math.min(screen.availHeight, 870) : 590,
-  )
+  try {
+    const win = await api.windows.getCurrent()
+    if (win.type === 'popup' && win.state === 'normal')
+      await api.windows.update(win.id, {
+        height: Math.min(screen.availHeight, mode === 'video' ? 960 : 688),
+      })
+  } catch {
+    /* Resizing is optional on window managers that restrict popups. */
+  }
   location.replace('?' + params)
 }
 $('videoMode').onclick = () => switchMode('video')
@@ -46,7 +52,14 @@ let port,
   ext,
   drag,
   exportName
-const statusText = (s) => ($('status').textContent = s)
+function statusText(s, kind = 'info') {
+  $('status').dataset.kind = kind
+  $('status').textContent = s
+}
+function lock(active) {
+  for (const key of ['audioMode', 'videoMode', 'cut', 'format', 'original'])
+    $(key).disabled = active
+}
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 function time(v) {
   const n = Math.round(v * 1000),
@@ -62,16 +75,24 @@ function time(v) {
 }
 function parse(s) {
   s = s.trim().replace(',', '.')
+  if (
+    s.includes(':') &&
+    s
+      .split(':')
+      .slice(1)
+      .some((part) => Number(part) >= 60)
+  )
+    return NaN
   return /^(\d+:){0,2}\d+(\.\d+)?$/.test(s)
     ? s.split(':').reduce((n, x) => n * 60 + Number(x), 0)
     : NaN
 }
 function error(msg) {
-  $('audioMode').disabled = $('videoMode').disabled = false
+  lock(false)
   $('load').hidden = true
   $('retry').hidden = false
   $('cut').disabled = true
-  statusText(msg)
+  statusText(msg, 'error')
 }
 $('retry').onclick = () => location.reload()
 $('title').textContent = title
@@ -79,12 +100,13 @@ if (!/^[\w-]{11}$/.test(id)) {
   $('title').textContent = 'Kein YouTube-Video geöffnet'
   statusText('Öffne ein YouTube-Video und klicke dort auf DL Cut.')
   $('load').hidden = true
+  $('audioMode').disabled = $('videoMode').disabled = true
 } else {
-  port = chrome.runtime.connectNative('de.dlcut.audio')
+  port = api.runtime.connectNative('de.dlcut.audio')
   port.onDisconnect.addListener(() =>
     error(
-      'Verbindung zum lokalen Helfer beendet. setup.ps1 prüfen. ' +
-        (chrome.runtime.lastError?.message || ''),
+      'Verbindung zum lokalen Helfer beendet. Install.cmd erneut starten. ' +
+        (port.error?.message || api.runtime.lastError?.message || ''),
     ),
   )
   port.onMessage.addListener((m) => {
@@ -99,7 +121,22 @@ if (!/^[\w-]{11}$/.test(id)) {
     }
     if (m.type === 'stage') statusText(m.value)
     if (m.type === 'peaks') drawPeaks(m.peaks)
-    if (m.type === 'error') error(m.value)
+    if (m.type === 'error') {
+      if (duration) {
+        lock(false)
+        statusText('Export fehlgeschlagen. ' + m.value, 'error')
+      } else error(m.value + ' · Prüfe das Video oder starte Update.cmd.')
+    }
+    if (m.type === 'transfer') {
+      $('load').max = 100
+      $('load').value = m.percent
+      statusText(
+        (m.kind === 'export' ? 'Schnitt übertragen' : 'Vorschau vorbereiten') +
+          ' · ' +
+          m.percent +
+          ' %',
+      )
+    }
     if (m.type === 'begin') parts = []
     if (m.type === 'data')
       parts.push(
@@ -128,10 +165,6 @@ if (!/^[\w-]{11}$/.test(id)) {
         $('original').textContent =
           '↓ Vollständiges Original speichern (.' + ext + ')'
       } else {
-        $('audioMode').disabled =
-          $('videoMode').disabled =
-          $('cut').disabled =
-            false
         save(URL.createObjectURL(blob), exportName + '.' + m.ext)
       }
     }
@@ -139,19 +172,39 @@ if (!/^[\w-]{11}$/.test(id)) {
   port.postMessage({ id, mode: video ? 'video' : 'audio' })
 }
 async function save(url, name) {
+  lock(true)
+  let listener
   try {
-    await chrome.downloads.download({
+    const downloadId = await api.downloads.download({
       url,
       filename: /^(con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name)
         ? '_' + name
         : name,
       conflictAction: 'uniquify',
     })
-    statusText('Download gestartet · ' + name)
+    statusText('Wird gespeichert …')
+    await new Promise((resolve, reject) => {
+      const check = (state) => {
+        if (state === 'complete') resolve()
+        if (state === 'interrupted') reject(Error('Download abgebrochen.'))
+      }
+      listener = (change) => {
+        if (change.id === downloadId) check(change.state?.current)
+      }
+      api.downloads.onChanged.addListener(listener)
+      api.downloads.search({ id: downloadId }).then((rows) => {
+        if (!rows.length) reject(Error('Download wurde entfernt.'))
+        else check(rows[0].state)
+      }, reject)
+    })
+    statusText('Gespeichert · ' + name)
   } catch (e) {
-    statusText(e.message)
+    statusText(e.message, 'error')
+  } finally {
+    if (listener) api.downloads.onChanged.removeListener(listener)
+    if (url !== original) URL.revokeObjectURL(url)
+    lock(false)
   }
-  if (url !== original) setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 $('original').onclick = () => save(original, filename + '.' + ext)
 $('cut').onclick = () => {
@@ -162,11 +215,14 @@ $('cut').onclick = () => {
     time(a).replaceAll(':', '-') +
     ' bis ' +
     time(b).replaceAll(':', '-')
-  $('audioMode').disabled = $('videoMode').disabled = $('cut').disabled = true
+  lock(true)
   statusText('Schnitt wird als ' + format.toUpperCase() + ' exportiert …')
   port.postMessage({ start: a, end: b, format })
 }
-media.onerror = () => error('Chrome konnte diese Datei nicht abspielen.')
+media.onerror = () =>
+  error(
+    'Der Browser kann diese Datei nicht abspielen. Prüfe die installierten Mediencodecs.',
+  )
 media.onloadedmetadata = () => {
   duration = media.duration
   if (!Number.isFinite(duration) || duration < 0.05)
@@ -179,31 +235,18 @@ media.onloadedmetadata = () => {
       media.videoWidth + ' × ' + media.videoHeight + ' · MP4'
   const from = Number(params.get('from')),
     to = Math.min(duration, Number(params.get('to')))
-  if (from >= 0 && to - from >= 0.05) {
+  if (from >= 0 && to - from >= 0.05 - 1e-9) {
     range(from, to)
     media.currentTime = from
   } else range(0, duration)
-  if (!video && duration < 1200) waveform().catch(() => {})
-}
-async function waveform() {
-  const data = await (await fetch(original)).arrayBuffer()
-  const decoded = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(
-    data,
-  )
-  const samples = decoded.getChannelData(0)
-  const peaks = []
-  const step = samples.length / 264
-  for (let i = 0; i < 264; i++) {
-    let peak = 0
-    for (let j = Math.floor(i * step); j < (i + 1) * step; j += 3)
-      peak = Math.max(peak, Math.abs(samples[j] || 0))
-    peaks.push(peak)
-  }
-  drawPeaks(peaks)
+  $('mid').textContent = time(duration / 2).split('.')[0]
+  $('total').textContent = time(duration).split('.')[0]
+  $('track').setAttribute('aria-valuemax', duration)
+  clock()
 }
 function drawPeaks(peaks) {
   const ctx = document.querySelector('canvas').getContext('2d')
-  ctx.fillStyle = '#98a6bb'
+  ctx.fillStyle = '#a4b7ca'
   for (let i = 0; i < peaks.length; i++) {
     const h = Math.min(80, 2 + Math.sqrt(peaks[i]) * 76)
     ctx.fillRect(i * 4, 80 - h, 2.7, h * 2)
@@ -220,27 +263,47 @@ function range(x, y) {
   clock()
 }
 function clock() {
+  $('track').setAttribute('aria-valuenow', media.currentTime.toFixed(3))
   $('clock').textContent = time(media.currentTime) + ' / ' + time(duration)
   $('cursor').style.left = (media.currentTime / duration) * 100 + '%'
 }
-function tick() {
-  if (media.paused) return
-  if (media.currentTime >= b) {
-    media.pause()
-    media.currentTime = b
+let frame,
+  loop = false
+$('loop').onclick = () => {
+  loop = !loop
+  $('loop').setAttribute('aria-pressed', String(loop))
+}
+function boundary() {
+  if (media.currentTime >= b && !media.paused) {
+    if (loop) media.currentTime = a
+    else {
+      media.pause()
+      media.currentTime = b
+    }
   }
   clock()
-  if (!media.paused) requestAnimationFrame(tick)
+}
+function tick() {
+  if (media.paused) return
+  boundary()
+  if (!media.paused) frame = requestAnimationFrame(tick)
+}
+media.onended = () => {
+  if (loop) {
+    media.currentTime = a
+    media.play().catch((e) => statusText(e.message))
+  }
 }
 media.onplay = () => {
   $('play').textContent = 'Ⅱ'
   tick()
 }
 media.onpause = () => {
+  cancelAnimationFrame(frame)
   $('play').textContent = '▶'
   clock()
 }
-media.ontimeupdate = clock
+media.ontimeupdate = boundary
 $('play').onclick = () => {
   if (!media.paused) return media.pause()
   if (media.currentTime < a || media.currentTime >= b - 0.01)
@@ -259,7 +322,7 @@ for (const key of ['start', 'end']) {
     const v = parse(input.value)
     const x = key === 'start' ? v : a,
       y = key === 'end' ? Math.min(duration, v) : b
-    if (!(x >= 0 && y - x >= 0.05 && v <= duration + 0.001)) {
+    if (!(x >= 0 && y - x >= 0.05 - 1e-9 && v <= duration + 0.001)) {
       statusText('Ungültige Zeit. Beispiel 01:23.500 oder 83,5 Sekunden.')
       return range(a, b)
     }
@@ -292,3 +355,32 @@ function move(e) {
 }
 track.onpointermove = move
 track.onlostpointercapture = () => (drag = null)
+
+document.addEventListener('keydown', (e) => {
+  if (
+    $('editor').hidden ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.target.matches('input,select,summary')
+  )
+    return
+  if (e.key === ' ' && e.target.matches('button:focus-visible')) return
+  const action = { ' ': 'play', l: 'loop', i: 'markIn', o: 'markOut' }[
+    e.key.toLowerCase()
+  ]
+  if (action) {
+    e.preventDefault()
+    if (!e.repeat) $(action).click()
+  } else if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault()
+    media.pause()
+    media.currentTime = clamp(
+      media.currentTime +
+        (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.1 : 1),
+      0,
+      duration,
+    )
+    clock()
+  }
+})

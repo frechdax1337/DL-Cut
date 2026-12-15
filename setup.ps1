@@ -33,7 +33,10 @@ if (!(Test-Path -LiteralPath 'host/yt-dlp.exe')) {
 & .\host\yt-dlp.exe --version
 if ($LASTEXITCODE) {throw 'yt-dlp konnte nicht gestartet werden.'}
 & $ff -version | Select-Object -First 1
+if ($LASTEXITCODE) {throw 'FFmpeg konnte nicht gestartet werden.'}
 if ($CheckOnly) {return}
+& $node .\build-firefox.cjs
+if ($LASTEXITCODE) {throw 'Firefox-Paket konnte nicht erstellt werden.'}
 $id=(Get-Content host/id.txt -Raw).Trim()
 $utf8=New-Object System.Text.UTF8Encoding($false)
 [IO.File]::WriteAllText("$PSScriptRoot\host\config.json",(@{ffmpeg=$ff}|ConvertTo-Json),$utf8)
@@ -42,5 +45,11 @@ $utf8=New-Object System.Text.UTF8Encoding($false)
 $m=@{name='de.dlcut.audio';description='DL Cut';path="$PSScriptRoot\host\start.cmd";type='stdio';allowed_origins=@("chrome-extension://$id/")}
 [IO.File]::WriteAllText("$PSScriptRoot\host\native.json",($m|ConvertTo-Json),$utf8)
 New-Item 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\de.dlcut.audio' -Force -Value "$PSScriptRoot\host\native.json" | Out-Null
+$m.Remove('allowed_origins')
+$m.allowed_extensions=@((Get-Content firefox/manifest.json -Encoding UTF8 -Raw | ConvertFrom-Json).browser_specific_settings.gecko.id)
+[IO.File]::WriteAllText("$PSScriptRoot\host\native-firefox.json",($m|ConvertTo-Json),$utf8)
+New-Item 'HKCU:\Software\Mozilla\NativeMessagingHosts\de.dlcut.audio' -Force -Value "$PSScriptRoot\host\native-firefox.json" | Out-Null
+Write-Host "Firefox: about:debugging#/runtime/this-firefox"
+Write-Host "Temporaeres Add-on laden: $PSScriptRoot\firefox\manifest.json"
 Write-Host "DL Cut bereit. Unter chrome://extensions den Entwicklermodus aktivieren."
 Write-Host "Entpackte Erweiterung laden: $PSScriptRoot\extension"

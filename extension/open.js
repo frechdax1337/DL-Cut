@@ -1,4 +1,5 @@
-chrome.action.onClicked.addListener((tab) => {
+const api = globalThis.browser ?? chrome
+api.action.onClicked.addListener((tab) => {
   const u = new URL(tab.url || 'about:blank')
   const id = /(^|\.)youtube\.com$/.test(u.hostname)
     ? u.searchParams.get('v') ||
@@ -10,10 +11,10 @@ chrome.action.onClicked.addListener((tab) => {
     id: id || '',
     title: (tab.title || 'Audio').replace(/ - YouTube$/, ''),
   })
-  chrome.windows.create({
+  api.windows.create({
     type: 'popup',
-    width: 640,
-    height: 580,
-    url: chrome.runtime.getURL('editor.html') + '?' + params,
+    width: 720,
+    height: 688,
+    url: api.runtime.getURL('editor.html') + '?' + params,
   })
 })

@@ -37,16 +37,25 @@ function run(program, args, onData) {
 async function transfer(file, kind) {
   const ext = path.extname(file).slice(1)
   send({ type: 'begin', kind, ext })
+  const size = fs.statSync(file).size
+  let bytes = 0,
+    last = -1
   for await (const data of fs.createReadStream(file, {
     highWaterMark: 384 * 1024,
   })) {
     if (!send({ type: 'data', value: data.toString('base64') }))
       await once(process.stdout, 'drain')
+    bytes += data.length
+    const percent = Math.round((bytes * 100) / size)
+    if (percent !== last) {
+      send({ type: 'transfer', kind, percent })
+      last = percent
+    }
   }
   send({ type: 'done', kind, ext })
 }
 async function sendWaveform() {
-  // Reduce the soundtrack to 264 peak levels without decoding the video in Chrome.
+  // Reduce the soundtrack to 264 peak levels without decoding the video in the browser.
   const chunks = []
   await run(
     ffmpeg,
@@ -118,17 +127,15 @@ async function handle({ id, start, end, format, mode }) {
           : 'Keine Audiospur gefunden. Livestreams werden nicht unterstützt.',
       )
     source = path.join(dir, file)
-    if (video) {
-      send({ type: 'stage', value: 'Video für die Vorschau vorbereiten …' })
-      await sendWaveform().catch(() => {})
-    }
+    send({ type: 'stage', value: 'Wellenform berechnen …' })
+    await sendWaveform().catch(() => {})
     await transfer(source, 'preview')
   } else if (
     source &&
     Number.isFinite(start) &&
     Number.isFinite(end) &&
     start >= 0 &&
-    end > start &&
+    end - start >= 0.05 - 1e-9 &&
     end <= 86400 &&
     (source.endsWith('.mp4')
       ? format === 'mp4'
