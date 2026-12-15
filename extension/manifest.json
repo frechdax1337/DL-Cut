@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DL Cut",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "YouTube-Videos und Audio lokal schneiden und als MP4, FLAC, MP3 oder im Originalformat speichern.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr7yjtPy+j2i7r43T1u3t8Oa6Fk0GhjvaPSIy7JYBDBXaNgVx17rOA52oOxBPxvvwoSx0Jk5yf3iIKVHoH5kpACPw/BQXK/QARlOxjWlCNlR32utSkOpMdO7Wdvhv/BZ5RTAES+Z3RW5ElOJbvS6tpsd1ukGSwbMRYbshUDVLBUn9DodI7lsKA/iClCjJlae264kTCRFsnb8tGb5Vk08+Nv+0CtwmxC8sjcq5O4R/xsp14iCKLSzFYo57EV9zL89FmjFVukmj39GkwEWlmiSZwWapxa18uo3QuP662Jf1yPF4pS0Ec8UhNEM347KSNRQ1dotCPUjuWCpCMFTWCqxHhQIDAQAB",
   "permissions": [

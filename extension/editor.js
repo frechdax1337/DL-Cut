@@ -333,17 +333,26 @@ for (const key of ['start', 'end']) {
   }
 }
 const track = $('track')
+let grab = 0
 track.onpointerdown = (e) => {
+  if (e.button) return
   media.pause()
-  drag = e.target.id || 'seek'
+  const handle = e.target.closest('#left,#right')
+  drag = handle ? handle.id : 'seek'
+  const rect = track.getBoundingClientRect()
+  // Keep the point where the handle was grabbed under the pointer instead of jumping.
+  grab = handle
+    ? (drag === 'left' ? rect.left + (a / duration) * rect.width : rect.left + (b / duration) * rect.width) - e.clientX
+    : 0
   track.setPointerCapture(e.pointerId)
+  e.preventDefault()
   move(e)
 }
 function move(e) {
   if (!drag) return
   const rect = track.getBoundingClientRect()
   const v = clamp(
-    ((e.clientX - rect.left) / rect.width) * duration,
+    ((e.clientX + grab - rect.left) / rect.width) * duration,
     0,
     duration,
   )
@@ -354,7 +363,7 @@ function move(e) {
   clock()
 }
 track.onpointermove = move
-track.onlostpointercapture = () => (drag = null)
+track.onlostpointercapture = track.onpointercancel = () => (drag = null)
 
 document.addEventListener('keydown', (e) => {
   if (
