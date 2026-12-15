@@ -1,6 +1,10 @@
 $ErrorActionPreference='Stop'
 $hosts=@{
     'Google\Chrome'='native.json'
+    'Chromium'='native.json'
+    'Opera Software'='native.json'
+    'Microsoft\Edge'='native.json'
+    'BraveSoftware\Brave-Browser'='native.json'
     'Mozilla'='native-firefox.json'
 }
 foreach ($browser in $hosts.Keys) {

@@ -44,7 +44,9 @@ $utf8=New-Object System.Text.UTF8Encoding($false)
 [IO.File]::WriteAllText("$PSScriptRoot\host\start.cmd",(Get-Content host/start.cmd -Raw -Encoding UTF8),$utf8)
 $m=@{name='de.dlcut.audio';description='DL Cut';path="$PSScriptRoot\host\start.cmd";type='stdio';allowed_origins=@("chrome-extension://$id/")}
 [IO.File]::WriteAllText("$PSScriptRoot\host\native.json",($m|ConvertTo-Json),$utf8)
-New-Item 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\de.dlcut.audio' -Force -Value "$PSScriptRoot\host\native.json" | Out-Null
+foreach ($b in 'Google\Chrome','Chromium','Opera Software','Microsoft\Edge','BraveSoftware\Brave-Browser') {
+    New-Item "HKCU:\Software\$b\NativeMessagingHosts\de.dlcut.audio" -Force -Value "$PSScriptRoot\host\native.json" | Out-Null
+}
 $m.Remove('allowed_origins')
 $m.allowed_extensions=@((Get-Content firefox/manifest.json -Encoding UTF8 -Raw | ConvertFrom-Json).browser_specific_settings.gecko.id)
 [IO.File]::WriteAllText("$PSScriptRoot\host\native-firefox.json",($m|ConvertTo-Json),$utf8)
