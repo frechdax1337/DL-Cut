@@ -345,3 +345,19 @@ summary {
     padding: 9px 5px;
   }
 }
+#update {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  font-size: 13px;
+}
+#update span {
+  flex: 1;
+}
+#update button {
+  padding: 4px 10px;
+}

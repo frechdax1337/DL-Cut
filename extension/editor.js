@@ -110,6 +110,22 @@ if (!/^[\w-]{11}$/.test(id)) {
     ),
   )
   port.onMessage.addListener((m) => {
+    if (m.type === 'update') {
+      localStorage.updateVersion = m.version
+      showUpdate()
+    }
+    if (m.type === 'updated') {
+      statusText(
+        'Aktualisiert auf ' + m.version + '. Erweiterung wird neu geladen …',
+      )
+      setTimeout(() => api.runtime.reload(), 1200)
+    }
+    if (m.type === 'error' && updating) {
+      updating = false
+      lock(false)
+      $('updateButton').disabled = false
+      return statusText('Update fehlgeschlagen. ' + m.value, 'error')
+    }
     if (m.type === 'progress') {
       $('load').max = 100
       $('load').value = Number(m.value)
@@ -164,12 +180,50 @@ if (!/^[\w-]{11}$/.test(id)) {
         $('badge').textContent = 'ORIGINAL · ' + ext.toUpperCase()
         $('original').textContent =
           '↓ Vollständiges Original speichern (.' + ext + ')'
+        showUpdate()
+        if (Date.now() - Number(localStorage.updateCheck || 0) > 864e5) {
+          localStorage.updateCheck = Date.now()
+          port.postMessage({ type: 'checkUpdate' })
+        }
       } else {
         save(URL.createObjectURL(blob), exportName + '.' + m.ext)
       }
     }
   })
   port.postMessage({ id, mode: video ? 'video' : 'audio' })
+}
+let updating = false
+const isNewer = (x, y) => {
+  x = x.split('.').map(Number)
+  y = y.split('.').map(Number)
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]
+  return false
+}
+function showUpdate() {
+  const manifest = api.runtime.getManifest(),
+    latest = localStorage.updateVersion
+  if (!latest || !isNewer(latest, manifest.version)) return
+  const firefox = Boolean(manifest.browser_specific_settings)
+  $('update').hidden = false
+  $('update').firstChild.textContent =
+    'DL Cut ' +
+    latest +
+    ' ist verfügbar (installiert: ' +
+    manifest.version +
+    ').'
+  $('updateButton').textContent = firefox
+    ? 'Release öffnen'
+    : 'Jetzt aktualisieren'
+  $('updateButton').onclick = () => {
+    if (firefox)
+      return window.open(
+        'https://github.com/frechdax1337/DL-Cut/releases/latest',
+      )
+    updating = true
+    lock(true)
+    $('updateButton').disabled = true
+    port.postMessage({ type: 'applyUpdate' })
+  }
 }
 async function save(url, name) {
   lock(true)
@@ -342,7 +396,9 @@ track.onpointerdown = (e) => {
   const rect = track.getBoundingClientRect()
   // Keep the point where the handle was grabbed under the pointer instead of jumping.
   grab = handle
-    ? (drag === 'left' ? rect.left + (a / duration) * rect.width : rect.left + (b / duration) * rect.width) - e.clientX
+    ? (drag === 'left'
+        ? rect.left + (a / duration) * rect.width
+        : rect.left + (b / duration) * rect.width) - e.clientX
     : 0
   track.setPointerCapture(e.pointerId)
   e.preventDefault()

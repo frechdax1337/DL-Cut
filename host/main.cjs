@@ -4,6 +4,9 @@ const fs = require('node:fs'),
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
 const { ffmpeg } = require('./config.json')
+const crypto = require('node:crypto')
+const REPO = 'frechdax1337/DL-Cut'
+const ROOT = path.join(__dirname, '..')
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dlcut-'))
 let child,
   source,
@@ -15,10 +18,11 @@ function send(message) {
   head.writeUInt32LE(body.length)
   return process.stdout.write(Buffer.concat([head, body]))
 }
-function run(program, args, onData) {
+function run(program, args, onData, env) {
   return new Promise((resolve, reject) => {
     child = spawn(program, args, {
       cwd: dir,
+      env: env ? { ...process.env, ...env } : process.env,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -83,7 +87,121 @@ async function sendWaveform() {
   }
   send({ type: 'peaks', peaks })
 }
-async function handle({ id, start, end, format, mode }) {
+const parseVersion = (v) => String(v).replace(/^v/, '').split('.').map(Number)
+function isNewer(a, b) {
+  const x = parseVersion(a),
+    y = parseVersion(b)
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]
+  return false
+}
+async function latestRelease() {
+  const base = `https://github.com/${REPO}/releases/download/`
+  const res = await fetch(
+    `https://api.github.com/repos/${REPO}/releases/latest`,
+    {
+      headers: {
+        'User-Agent': 'DL-Cut',
+        Accept: 'application/vnd.github+json',
+      },
+      signal: AbortSignal.timeout(10000),
+    },
+  )
+  if (!res.ok) throw Error('GitHub ist nicht erreichbar.')
+  const release = await res.json()
+  const version = String(release.tag_name).replace(/^v/, '')
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Ungültige Version.')
+  const asset = (name) =>
+    release.assets?.find((a) => a.name === name)?.browser_download_url
+  const zip = asset('DL-Cut-Windows-x64.zip'),
+    sums = asset('SHA256SUMS.txt')
+  if (!zip?.startsWith(base) || !sums?.startsWith(base))
+    throw Error('Release enthält kein Windows-Paket.')
+  return { version, zip, sums }
+}
+function installedVersion() {
+  return JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'extension', 'manifest.json'), 'utf8'),
+  ).version
+}
+async function checkUpdate() {
+  try {
+    const { version } = await latestRelease()
+    if (isNewer(version, installedVersion())) send({ type: 'update', version })
+  } catch {
+    /* Offline or rate limited: try again on the next day. */
+  }
+}
+async function applyUpdate() {
+  send({ type: 'stage', value: 'Update wird geladen …' })
+  const { version, zip, sums } = await latestRelease()
+  if (!isNewer(version, installedVersion())) throw Error('Bereits aktuell.')
+  const get = async (url) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(120000) })
+    if (!res.ok) throw Error('Download fehlgeschlagen.')
+    return Buffer.from(await res.arrayBuffer())
+  }
+  const data = await get(zip)
+  const line = (await get(sums))
+    .toString()
+    .split(/\r?\n/)
+    .find((l) => /\sDL-Cut-Windows-x64\.zip$/.test(l))
+  const hash = crypto.createHash('sha256').update(data).digest('hex')
+  if (!line || line.split(/\s+/)[0].toLowerCase() !== hash)
+    throw Error('Prüfsumme des Updates stimmt nicht.')
+  const file = path.join(dir, 'update.zip'),
+    out = path.join(dir, 'update')
+  fs.writeFileSync(file, data)
+  send({ type: 'stage', value: 'Update wird installiert …' })
+  const powershell = (args, env) =>
+    run(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args],
+      null,
+      env,
+    )
+  await powershell(
+    [
+      '-Command',
+      'Expand-Archive -LiteralPath $env:DLCUT_ZIP -DestinationPath $env:DLCUT_OUT -Force',
+    ],
+    { DLCUT_ZIP: file, DLCUT_OUT: out },
+  )
+  const keep = new Set([
+    'yt-dlp.exe',
+    'config.json',
+    'start.cmd',
+    'native.json',
+    'native-firefox.json',
+  ])
+  for (const name of [
+    'extension',
+    'host',
+    'docs',
+    'README.md',
+    'Install.cmd',
+    'Uninstall.cmd',
+    'Update.cmd',
+    'setup.ps1',
+    'update.ps1',
+    'uninstall.ps1',
+    'smoke.cjs',
+    'build-firefox.cjs',
+  ]) {
+    const from = path.join(out, name)
+    if (fs.existsSync(from))
+      fs.cpSync(from, path.join(ROOT, name), {
+        recursive: true,
+        force: true,
+        filter: (src) => !(name === 'host' && keep.has(path.basename(src))),
+      })
+  }
+  await powershell(['-File', path.join(ROOT, 'setup.ps1')])
+  send({ type: 'updated', version })
+}
+async function handle(msg) {
+  if (msg.type === 'checkUpdate') return checkUpdate()
+  if (msg.type === 'applyUpdate') return applyUpdate()
+  const { id, start, end, format, mode } = msg
   if (typeof id === 'string' && !source && /^[\w-]{11}$/.test(id)) {
     const video = mode === 'video'
     await run(

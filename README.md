@@ -9,6 +9,8 @@
 
 Öffne ein YouTube-Video und drücke **Alt + Umschalt + X**. Im Editor kannst du eine Stelle vorhören, in Schleife abspielen und mit Bild oder nur als Ton speichern. Für den vollständigen Download wählst du **Vollständiges Original speichern**.
 
+**Neu in 1.3.0** · Update-Hinweis im Editor. In Chrome und Opera aktualisiert sich DL Cut per Klick selbst, in Firefox öffnet der Button die Release-Seite.
+
 **Neu in 1.2.3** · Die Auswahlgriffe in der Zeitleiste lassen sich zuverlässiger ziehen: kein Sprung beim Anfassen, größere Trefferfläche und mehr Platz am Rand.
 
 **Neu in 1.2.2** · Das Setup findet FFmpeg jetzt auch bei anderen Installationswegen und nennt bei einem Fehler den genauen Pfad.
@@ -23,7 +25,7 @@ Filmbild aus [Big Buck Bunny](https://peach.blender.org/about/) · (c) copyright
 
 ## Installation
 
-1. [Windows-Paket herunterladen](https://github.com/frechdax1337/DL-Cut/releases/download/v1.2.3/DL-Cut-Windows-x64.zip) und vollständig in einen dauerhaften Ordner mit Schreibzugriff entpacken. Es enthält beide Browser-Versionen und den lokalen Helfer.
+1. [Windows-Paket herunterladen](https://github.com/frechdax1337/DL-Cut/releases/download/v1.3.0/DL-Cut-Windows-x64.zip) und vollständig in einen dauerhaften Ordner mit Schreibzugriff entpacken. Es enthält beide Browser-Versionen und den lokalen Helfer.
 2. **Install.cmd** starten. Das Setup registriert den Helfer für dein Windows-Konto und lädt yt-dlp mit SHA-256-Prüfung von GitHub. Fehlen Node.js oder FFmpeg, bietet es die Installation über WinGet an.
 3. Die Erweiterung im gewünschten Browser laden. Für beide Browser reicht ein Durchlauf von Install.cmd.
 
@@ -32,7 +34,7 @@ Filmbild aus [Big Buck Bunny](https://peach.blender.org/about/) · (c) copyright
 | Google Chrome | Unter `chrome://extensions` den **Entwicklermodus** aktivieren. **Entpackte Erweiterung laden** wählen und den Ordner **extension** öffnen. |
 | Firefox ab 142 für Windows | Unter `about:debugging#/runtime/this-firefox` auf **Temporäres Add-on laden** klicken und **firefox/manifest.json** auswählen. |
 
-**Firefox** · Das Add-on ist unsigniert. Nach jedem Neustart von Firefox musst du es [erneut temporär laden](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Das Windows-Setup bleibt erhalten. Das [separate Firefox-ZIP](https://github.com/frechdax1337/DL-Cut/releases/download/v1.2.3/DL-Cut-Firefox-temporary.zip) kannst du im selben Dialog direkt auswählen, wenn der Helfer ab 1.2.3 bereits installiert ist.
+**Firefox** · Das Add-on ist unsigniert. Nach jedem Neustart von Firefox musst du es [erneut temporär laden](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Das Windows-Setup bleibt erhalten. Das [separate Firefox-ZIP](https://github.com/frechdax1337/DL-Cut/releases/download/v1.3.0/DL-Cut-Firefox-temporary.zip) kannst du im selben Dialog direkt auswählen, wenn der Helfer ab 1.3.0 bereits installiert ist.
 
 **Voraussetzungen** · Windows 10 oder 11 (x64), aktueller Browser und Internetzugang. Ohne WinGet installierst du [Node.js ab Version 22](https://nodejs.org/) und [FFmpeg](https://ffmpeg.org/download.html) selbst. Beide Programme müssen im PATH verfügbar sein. Starte danach Install.cmd erneut.
 
